@@ -1,4 +1,10 @@
 {
-    "acara": [],
+    "acara": [
+        {
+            "id": "b1737530-c913-4644-abab-f9f30b149d64",
+            "nama": "wisuda",
+            "anggaran": 4000000
+        }
+    ],
     "transaksi": []
 }
