@@ -1,10 +1,17 @@
 {
-    "acara": [
+    "kegiatan": [
         {
-            "id": "b1737530-c913-4644-abab-f9f30b149d64",
-            "nama": "wisuda",
-            "anggaran": 4000000
+            "nama": "hiu",
+            "anggaran": 100000
         }
     ],
-    "transaksi": []
+    "transaksi": [
+        {
+            "tanggal": "2026-12-03",
+            "kegiatan": "hiu",
+            "jenis": "Pemasukan",
+            "jumlah": 10000,
+            "keterangan": ""
+        }
+    ]
 }

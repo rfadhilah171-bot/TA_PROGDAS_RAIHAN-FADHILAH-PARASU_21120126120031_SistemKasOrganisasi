@@ -1,152 +1,159 @@
+
 import json
 import os
-import uuid
 
 from kegiatan import Kegiatan
-from transaksi import Transaksi
+from pemasukan import Pemasukan
+from pengeluaran import Pengeluaran
 
 
 class PengelolaKas:
     def __init__(self):
-        folder_data = os.path.join(
-            os.path.dirname(__file__), "data"
-        )
+        self.daftar_kegiatan = []
+        self.daftar_transaksi = []
 
-        os.makedirs(folder_data, exist_ok=True)
-
+        folder = os.path.dirname(os.path.abspath(__file__))
         self.file_data = os.path.join(
-            folder_data, "kas_organisasi.json"
+            folder, "data", "kas_organisasi.json"
         )
 
-        self.acara = []
-        self.transaksi = []
-
+        os.makedirs(os.path.dirname(self.file_data), exist_ok=True)
         self.muat_data()
 
-    def buat_id(self):
-        return str(uuid.uuid4())
+    def tambah_kegiatan(self, nama, anggaran):
+        nama = nama.strip()
 
-    # =========================
-    # PENGELOLAAN ACARA
-    # =========================
-
-    def tambah_acara(self, nama, anggaran):
-        for acara in self.acara:
-            if acara.nama.lower() == nama.lower():
-                return False
-
-        acara_baru = Kegiatan(
-            nama, anggaran, self.buat_id()
-        )
-
-        self.acara.append(acara_baru)
-        self.simpan_data()
-        return True
-
-    def hapus_acara(self, acara_id):
-        self.acara = [
-            acara for acara in self.acara
-            if acara.id != acara_id
-        ]
-
-        # Hapus transaksi yang berhubungan dengan acara
-        self.transaksi = [
-            transaksi for transaksi in self.transaksi
-            if transaksi.acara_id != acara_id
-        ]
-
-        self.simpan_data()
-
-    def cari_acara(self, acara_id):
-        for acara in self.acara:
-            if acara.id == acara_id:
-                return acara
-        return None
-
-    # =========================
-    # PENGELOLAAN TRANSAKSI
-    # =========================
-
-    def tambah_transaksi(
-        self, tanggal, acara_id, jenis,
-        jumlah, keterangan
-    ):
-        if self.cari_acara(acara_id) is None:
+        if not nama or anggaran <= 0:
             return False
 
-        transaksi_baru = Transaksi(
-            tanggal,
-            acara_id,
-            jenis,
-            jumlah,
-            keterangan,
-            self.buat_id()
-        )
+        for kegiatan in self.daftar_kegiatan:
+            if kegiatan.get_nama().lower() == nama.lower():
+                return False
 
-        self.transaksi.append(transaksi_baru)
+        kegiatan_baru = Kegiatan(nama, anggaran)
+        self.daftar_kegiatan.append(kegiatan_baru)
         self.simpan_data()
         return True
 
-    def hapus_transaksi(self, transaksi_id):
-        self.transaksi = [
-            transaksi for transaksi in self.transaksi
-            if transaksi.id != transaksi_id
+    def hapus_kegiatan(self, index):
+        if index < 0 or index >= len(self.daftar_kegiatan):
+            return False
+
+        kegiatan = self.daftar_kegiatan[index]
+        nama = kegiatan.get_nama()
+
+        self.daftar_transaksi = [
+            transaksi for transaksi in self.daftar_transaksi
+            if transaksi.kegiatan != nama
         ]
 
+        del self.daftar_kegiatan[index]
         self.simpan_data()
+        return True
 
-    # =========================
-    # PERHITUNGAN KAS
-    # =========================
+    def tambah_transaksi(
+        self, tanggal, kegiatan, jenis, jumlah, keterangan
+    ):
+        if jumlah <= 0:
+            return False
+
+        nama_kegiatan = kegiatan.strip()
+
+        if not any(
+            item.get_nama() == nama_kegiatan
+            for item in self.daftar_kegiatan
+        ):
+            return False
+
+        if jenis == "Pemasukan":
+            transaksi_baru = Pemasukan(
+                tanggal, nama_kegiatan, jumlah, keterangan
+            )
+        elif jenis == "Pengeluaran":
+            transaksi_baru = Pengeluaran(
+                tanggal, nama_kegiatan, jumlah, keterangan
+            )
+        else:
+            return False
+
+        self.daftar_transaksi.append(transaksi_baru)
+        self.simpan_data()
+        return True
+
+    def hapus_transaksi(self, index):
+        if index < 0 or index >= len(self.daftar_transaksi):
+            return False
+
+        del self.daftar_transaksi[index]
+        self.simpan_data()
+        return True
 
     def hitung_total(self, jenis):
         total = 0
 
-        for transaksi in self.transaksi:
-            if transaksi.jenis == jenis:
-                total += transaksi.jumlah
+        for transaksi in self.daftar_transaksi:
+            if transaksi.get_jenis() == jenis:
+                total += transaksi.get_jumlah()
 
         return total
 
     def hitung_saldo(self):
-        pemasukan = self.hitung_total("Pemasukan")
-        pengeluaran = self.hitung_total("Pengeluaran")
+        saldo = 0
 
-        return pemasukan - pengeluaran
+        for transaksi in self.daftar_transaksi:
+            saldo += transaksi.hitung_saldo()
 
-    def hitung_pengeluaran_acara(self, acara_id):
+        return saldo
+
+    def hitung_pengeluaran_kegiatan(self, nama_kegiatan):
         total = 0
 
-        for transaksi in self.transaksi:
+        for transaksi in self.daftar_transaksi:
             if (
-                transaksi.acara_id == acara_id
-                and transaksi.jenis == "Pengeluaran"
+                transaksi.kegiatan == nama_kegiatan
+                and transaksi.get_jenis() == "Pengeluaran"
             ):
-                total += transaksi.jumlah
+                total += transaksi.get_jumlah()
 
         return total
 
-    # =========================
-    # PENYIMPANAN DATA
-    # =========================
+    def hitung_sisa_anggaran(self, kegiatan):
+        anggaran = kegiatan.get_anggaran()
+        pemasukan = 0
+        pengeluaran = 0
+
+        for transaksi in self.daftar_transaksi:
+            if transaksi.kegiatan == kegiatan.get_nama():
+                if transaksi.get_jenis() == "Pemasukan":
+                    pemasukan += transaksi.get_jumlah()
+                elif transaksi.get_jenis() == "Pengeluaran":
+                    pengeluaran += transaksi.get_jumlah()
+
+        return anggaran + pemasukan - pengeluaran
 
     def simpan_data(self):
         data = {
-            "acara": [
-                acara.to_dict() for acara in self.acara
+            "kegiatan": [
+                {
+                    "nama": kegiatan.get_nama(),
+                    "anggaran": kegiatan.get_anggaran()
+                }
+                for kegiatan in self.daftar_kegiatan
             ],
             "transaksi": [
-                transaksi.to_dict()
-                for transaksi in self.transaksi
+                {
+                    "tanggal": transaksi.tanggal,
+                    "kegiatan": transaksi.kegiatan,
+                    "jenis": transaksi.get_jenis(),
+                    "jumlah": transaksi.get_jumlah(),
+                    "keterangan": transaksi.keterangan
+                }
+                for transaksi in self.daftar_transaksi
             ]
         }
 
-        with open(
-            self.file_data, "w", encoding="utf-8"
-        ) as file:
-            json.dump(
-                data, file, indent=4, ensure_ascii=False
-            )
+        with open(self.file_data, "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
 
     def muat_data(self):
         if not os.path.exists(self.file_data):
@@ -154,53 +161,41 @@ class PengelolaKas:
             return
 
         try:
-            with open(
-                self.file_data, "r", encoding="utf-8"
-            ) as file:
+            with open(self.file_data, "r", encoding="utf-8") as file:
                 data = json.load(file)
 
-            # Membaca format baru atau format lama
-            data_acara = data.get(
-                "acara", data.get("kegiatan", [])
-            )
+            self.daftar_kegiatan = [
+                Kegiatan(item["nama"], item["anggaran"])
+                for item in data.get("kegiatan", [])
+            ]
 
-            for item in data_acara:
-                self.acara.append(
-                    Kegiatan(
-                        item["nama"],
-                        int(item.get("anggaran", 0)),
-                        item.get("id") or self.buat_id()
-                    )
-                )
-
-            # Membuat pemetaan nama acara untuk data lama
-            peta_acara = {
-                acara.nama: acara.id
-                for acara in self.acara
-            }
+            self.daftar_transaksi = []
 
             for item in data.get("transaksi", []):
-                acara_id = item.get("acara_id")
+                jenis = item["jenis"]
 
-                # Jika data berasal dari versi sebelumnya
-                if not acara_id:
-                    nama_acara = item.get("kegiatan")
-                    acara_id = peta_acara.get(nama_acara)
-
-                if acara_id and self.cari_acara(acara_id):
-                    self.transaksi.append(
-                        Transaksi(
-                            item["tanggal"],
-                            acara_id,
-                            item["jenis"],
-                            int(item["jumlah"]),
-                            item.get("keterangan", ""),
-                            item.get("id") or self.buat_id()
-                        )
+                if jenis == "Pemasukan":
+                    transaksi = Pemasukan(
+                        item["tanggal"],
+                        item["kegiatan"],
+                        item["jumlah"],
+                        item.get("keterangan", "")
                     )
 
-        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+                elif jenis == "Pengeluaran":
+                    transaksi = Pengeluaran(
+                        item["tanggal"],
+                        item["kegiatan"],
+                        item["jumlah"],
+                        item.get("keterangan", "")
+                    )
+
+                else:
+                    continue
+
+                self.daftar_transaksi.append(transaksi)
+
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError):
             raise ValueError(
-                "Data kas tidak dapat dibaca. "
-                "Periksa file kas_organisasi.json."
-            ) from error
+                "Data JSON tidak valid. Periksa kas_organisasi.json."
+            )

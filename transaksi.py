@@ -1,21 +1,26 @@
-class Transaksi:
-    def __init__(
-        self, tanggal, acara_id, jenis, jumlah,
-        keterangan, id=None
-    ):
-        self.id = id
+
+from abc import ABC, abstractmethod
+
+
+class Transaksi(ABC):
+    def __init__(self, tanggal, kegiatan, jumlah, keterangan):
         self.tanggal = tanggal
-        self.acara_id = acara_id
-        self.jenis = jenis
-        self.jumlah = jumlah
+        self.kegiatan = kegiatan
+        self.__jumlah = jumlah
         self.keterangan = keterangan
 
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "tanggal": self.tanggal,
-            "acara_id": self.acara_id,
-            "jenis": self.jenis,
-            "jumlah": self.jumlah,
-            "keterangan": self.keterangan
-        }
+    def get_jumlah(self):
+        return self.__jumlah
+
+    def set_jumlah(self, jumlah):
+        if jumlah <= 0:
+            raise ValueError("Jumlah transaksi harus lebih dari 0")
+        self.__jumlah = jumlah
+
+    @abstractmethod
+    def get_jenis(self):
+        pass
+
+    @abstractmethod
+    def hitung_saldo(self):
+        pass

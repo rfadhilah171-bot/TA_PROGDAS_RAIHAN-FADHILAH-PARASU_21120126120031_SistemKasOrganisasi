@@ -1,10 +1,11 @@
+
 import tkinter as tk
 from tampilan import AplikasiKas
 
 
 def main():
     root = tk.Tk()
-    AplikasiKas(root)
+    aplikasi = AplikasiKas(root)
     root.mainloop()
 
 
