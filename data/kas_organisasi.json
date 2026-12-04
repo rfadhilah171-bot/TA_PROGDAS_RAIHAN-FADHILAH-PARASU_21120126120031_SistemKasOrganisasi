@@ -1,17 +1,9 @@
 {
     "kegiatan": [
         {
-            "nama": "hiu",
-            "anggaran": 100000
+            "nama": "ECEG MAKAN",
+            "anggaran": 1700000
         }
     ],
-    "transaksi": [
-        {
-            "tanggal": "2026-12-03",
-            "kegiatan": "hiu",
-            "jenis": "Pemasukan",
-            "jumlah": 10000,
-            "keterangan": ""
-        }
-    ]
+    "transaksi": []
 }

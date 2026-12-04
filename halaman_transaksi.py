@@ -69,7 +69,10 @@ class HalamanTransaksi(ttk.Frame):
         )
 
         buat_tombol(
-            form, "Tambah Transaksi", self.tambah_transaksi, "biru"
+            form,
+            "Tambah Transaksi",
+            self.tambah_transaksi,
+            "biru"
         ).grid(row=3, column=0, columnspan=4, pady=10)
 
         # Tabel transaksi
@@ -78,7 +81,10 @@ class HalamanTransaksi(ttk.Frame):
         )
 
         self.tabel = ttk.Treeview(
-            self, columns=kolom, show="headings", height=12
+            self,
+            columns=kolom,
+            show="headings",
+            height=12
         )
 
         judul_kolom = {
@@ -125,7 +131,7 @@ class HalamanTransaksi(ttk.Frame):
 
         try:
             datetime.strptime(tanggal, "%Y-%m-%d")
-            jumlah = int(jumlah)
+            jumlah = int(jumlah.replace(".", ""))
 
             if jumlah <= 0:
                 raise ValueError
@@ -156,7 +162,8 @@ class HalamanTransaksi(ttk.Frame):
         self.callback()
 
         messagebox.showinfo(
-            "Berhasil", "Transaksi berhasil ditambahkan."
+            "Berhasil",
+            "Transaksi berhasil ditambahkan."
         )
 
     def hapus_transaksi(self):
@@ -164,7 +171,8 @@ class HalamanTransaksi(ttk.Frame):
 
         if not pilihan:
             messagebox.showwarning(
-                "Peringatan", "Pilih transaksi yang ingin dihapus."
+                "Peringatan",
+                "Pilih transaksi yang ingin dihapus."
             )
             return
 
@@ -180,7 +188,8 @@ class HalamanTransaksi(ttk.Frame):
             self.callback()
 
             messagebox.showinfo(
-                "Berhasil", "Transaksi berhasil dihapus."
+                "Berhasil",
+                "Transaksi berhasil dihapus."
             )
 
     def perbarui_tampilan(self):

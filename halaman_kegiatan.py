@@ -16,8 +16,11 @@ class HalamanKegiatan(ttk.Frame):
         self.perbarui_tampilan()
 
     def buat_tampilan(self):
-        # Form tambah acara
-        form = ttk.LabelFrame(self, text="Tambah Acara")
+        # =========================
+        # FORM TAMBAH DAN EDIT ACARA
+        # =========================
+
+        form = ttk.LabelFrame(self, text="Tambah / Edit Acara")
         form.pack(fill="x", padx=10, pady=10)
 
         ttk.Label(form, text="Nama Acara").grid(
@@ -25,21 +28,46 @@ class HalamanKegiatan(ttk.Frame):
         )
 
         self.input_nama = ttk.Entry(form, width=25)
-        self.input_nama.grid(row=0, column=1, padx=5, pady=8)
+        self.input_nama.grid(
+            row=0, column=1, padx=5, pady=8
+        )
 
         ttk.Label(form, text="Anggaran (Rp)").grid(
             row=0, column=2, padx=5, pady=8
         )
 
         self.input_anggaran = ttk.Entry(form, width=20)
-        self.input_anggaran.grid(row=0, column=3, padx=5, pady=8)
+        self.input_anggaran.grid(
+            row=0, column=3, padx=5, pady=8
+        )
 
+        # Tombol tambah
         buat_tombol(
-            form, "Tambah Acara", self.tambah_acara, "biru"
-        ).grid(row=0, column=4, padx=10, pady=8)
+            form,
+            "Tambah Acara",
+            self.tambah_acara,
+            "biru"
+        ).grid(row=0, column=4, padx=5, pady=8)
 
-        # Tabel acara
-        kolom = ("nama", "anggaran", "pengeluaran", "sisa")
+        # Tombol edit
+        buat_tombol(
+            form,
+            "Simpan Perubahan",
+            self.simpan_perubahan,
+            "biru"
+        ).grid(row=1, column=0, columnspan=5, pady=8)
+
+        # =========================
+        # TABEL ACARA
+        # =========================
+
+        kolom = (
+            "nama",
+            "anggaran",
+            "pemasukan",
+            "pengeluaran",
+            "sisa"
+        )
 
         self.tabel = ttk.Treeview(
             self,
@@ -51,17 +79,19 @@ class HalamanKegiatan(ttk.Frame):
         judul_kolom = {
             "nama": "Nama Acara",
             "anggaran": "Anggaran",
+            "pemasukan": "Pemasukan",
             "pengeluaran": "Pengeluaran",
-            "sisa": "Sisa Anggaran"
+            "sisa": "Dana Tersisa"
         }
 
         for kolom, judul in judul_kolom.items():
             self.tabel.heading(kolom, text=judul)
 
-        self.tabel.column("nama", width=220)
-        self.tabel.column("anggaran", width=160)
-        self.tabel.column("pengeluaran", width=160)
-        self.tabel.column("sisa", width=160)
+        self.tabel.column("nama", width=180)
+        self.tabel.column("anggaran", width=140)
+        self.tabel.column("pemasukan", width=140)
+        self.tabel.column("pengeluaran", width=140)
+        self.tabel.column("sisa", width=150)
 
         self.tabel.pack(
             fill="both", expand=True, padx=10, pady=10
@@ -72,7 +102,7 @@ class HalamanKegiatan(ttk.Frame):
             self.tampilkan_detail
         )
 
-        # Tombol hapus acara
+        # Tombol hapus
         buat_tombol(
             self,
             "Hapus Acara Terpilih",
@@ -80,14 +110,20 @@ class HalamanKegiatan(ttk.Frame):
             "merah"
         ).pack(pady=8)
 
-        # Ringkasan acara terpilih
+        # =========================
+        # RINGKASAN ACARA TERPILIH
+        # =========================
+
         detail = ttk.LabelFrame(
-            self, text="Ringkasan Keuangan Acara Terpilih"
+            self,
+            text="Ringkasan Keuangan Acara Terpilih"
         )
+
         detail.pack(fill="x", padx=10, pady=10)
 
         self.label_nama = ttk.Label(
-            detail, text="Pilih acara pada tabel"
+            detail,
+            text="Pilih acara pada tabel"
         )
         self.label_nama.grid(
             row=0, column=0, columnspan=2, pady=8
@@ -123,12 +159,16 @@ class HalamanKegiatan(ttk.Frame):
 
         self.label_sisa = ttk.Label(
             detail,
-            text="Sisa Anggaran: Rp0",
+            text="Dana Tersisa: Rp0",
             font=("Arial", 10, "bold")
         )
         self.label_sisa.grid(
             row=3, column=0, columnspan=2, pady=10
         )
+
+    # =========================
+    # MENAMBAH ACARA
+    # =========================
 
     def tambah_acara(self):
         nama = self.input_nama.get().strip()
@@ -142,7 +182,7 @@ class HalamanKegiatan(ttk.Frame):
             return
 
         try:
-            anggaran = int(anggaran)
+            anggaran = int(anggaran.replace(".", ""))
 
             if anggaran <= 0:
                 raise ValueError
@@ -154,7 +194,11 @@ class HalamanKegiatan(ttk.Frame):
             )
             return
 
-        if not self.kas.tambah_kegiatan(nama, anggaran):
+        berhasil = self.kas.tambah_kegiatan(
+            nama, anggaran
+        )
+
+        if not berhasil:
             messagebox.showwarning(
                 "Peringatan",
                 "Nama acara sudah terdaftar atau input tidak valid."
@@ -164,7 +208,7 @@ class HalamanKegiatan(ttk.Frame):
         self.input_nama.delete(0, tk.END)
         self.input_anggaran.delete(0, tk.END)
 
-        self.perbarui_tampilan()
+        self.perbarui_tampilan("")
         self.callback()
 
         messagebox.showinfo(
@@ -172,39 +216,9 @@ class HalamanKegiatan(ttk.Frame):
             "Acara berhasil ditambahkan."
         )
 
-    def hapus_acara(self):
-        pilihan = self.tabel.selection()
-
-        if not pilihan:
-            messagebox.showwarning(
-                "Peringatan",
-                "Pilih acara yang ingin dihapus."
-            )
-            return
-
-        index = int(pilihan[0])
-        acara = self.kas.daftar_kegiatan[index]
-
-        jumlah_transaksi = sum(
-            1 for transaksi in self.kas.daftar_transaksi
-            if transaksi.kegiatan == acara.get_nama()
-        )
-
-        konfirmasi = messagebox.askyesno(
-            "Konfirmasi Penghapusan",
-            f"Hapus acara '{acara.get_nama()}'?\n"
-            f"{jumlah_transaksi} transaksi terkait juga akan dihapus."
-        )
-
-        if konfirmasi and self.kas.hapus_kegiatan(index):
-            self.perbarui_tampilan()
-            self.callback()
-            self.reset_detail()
-
-            messagebox.showinfo(
-                "Berhasil",
-                "Acara berhasil dihapus."
-            )
+    # =========================
+    # MENAMPILKAN DATA UNTUK DIEDIT
+    # =========================
 
     def tampilkan_detail(self, event=None):
         pilihan = self.tabel.selection()
@@ -213,21 +227,29 @@ class HalamanKegiatan(ttk.Frame):
             return
 
         index = int(pilihan[0])
+
+        if index >= len(self.kas.daftar_kegiatan):
+            return
+
         acara = self.kas.daftar_kegiatan[index]
         nama = acara.get_nama()
 
-        pemasukan = 0
-        pengeluaran = 0
+        # Memasukkan data ke kolom input
+        self.input_nama.delete(0, tk.END)
+        self.input_nama.insert(0, nama)
 
-        for transaksi in self.kas.daftar_transaksi:
-            if transaksi.kegiatan == nama:
-                if transaksi.get_jenis() == "Pemasukan":
-                    pemasukan += transaksi.get_jumlah()
+        self.input_anggaran.delete(0, tk.END)
+        self.input_anggaran.insert(
+            0,
+            f"{acara.get_anggaran():,}".replace(",", ".")
+        )
 
-                elif transaksi.get_jenis() == "Pengeluaran":
-                    pengeluaran += transaksi.get_jumlah()
+        pemasukan = self.kas.hitung_pemasukan_kegiatan(nama)
+
+        pengeluaran = self.kas.hitung_pengeluaran_kegiatan(nama)
 
         saldo = pemasukan - pengeluaran
+
         sisa = self.kas.hitung_sisa_anggaran(acara)
 
         self.label_nama.config(
@@ -251,41 +273,167 @@ class HalamanKegiatan(ttk.Frame):
         )
 
         self.label_sisa.config(
-            text=f"Sisa Anggaran: {format_rupiah(sisa)}"
+            text=f"Dana Tersisa: {format_rupiah(sisa)}"
         )
+
+    # =========================
+    # MENYIMPAN PERUBAHAN ACARA
+    # =========================
+
+    def simpan_perubahan(self):
+        pilihan = self.tabel.selection()
+
+        if not pilihan:
+            messagebox.showwarning(
+                "Peringatan",
+                "Pilih acara yang ingin diedit terlebih dahulu."
+            )
+            return
+
+        index = int(pilihan[0])
+
+        nama = self.input_nama.get().strip()
+        anggaran = self.input_anggaran.get().strip()
+
+        if not nama or not anggaran:
+            messagebox.showwarning(
+                "Peringatan",
+                "Nama dan anggaran harus diisi."
+            )
+            return
+
+        try:
+            anggaran = int(anggaran.replace(".", ""))
+
+            if anggaran <= 0:
+                raise ValueError
+
+        except ValueError:
+            messagebox.showwarning(
+                "Peringatan",
+                "Anggaran harus berupa angka lebih dari 0."
+            )
+            return
+
+        berhasil = self.kas.edit_kegiatan(
+            index, nama, anggaran
+        )
+
+        if not berhasil:
+            messagebox.showwarning(
+                "Peringatan",
+                "Perubahan gagal. Periksa nama dan anggaran acara."
+            )
+            return
+
+        self.perbarui_tampilan(nama)
+        self.callback()
+
+        messagebox.showinfo(
+            "Berhasil",
+            "Data acara berhasil diperbarui."
+        )
+
+    # =========================
+    # MENGHAPUS ACARA
+    # =========================
+
+    def hapus_acara(self):
+        pilihan = self.tabel.selection()
+
+        if not pilihan:
+            messagebox.showwarning(
+                "Peringatan",
+                "Pilih acara yang ingin dihapus."
+            )
+            return
+
+        index = int(pilihan[0])
+        acara = self.kas.daftar_kegiatan[index]
+
+        nama = acara.get_nama()
+
+        jumlah_transaksi = sum(
+            1 for transaksi in self.kas.daftar_transaksi
+            if transaksi.kegiatan == nama
+        )
+
+        konfirmasi = messagebox.askyesno(
+            "Konfirmasi Penghapusan",
+            f"Hapus acara '{nama}'?\n"
+            f"{jumlah_transaksi} transaksi terkait juga akan dihapus."
+        )
+
+        if konfirmasi and self.kas.hapus_kegiatan(index):
+            self.perbarui_tampilan("")
+            self.callback()
+            self.reset_detail()
+
+            self.input_nama.delete(0, tk.END)
+            self.input_anggaran.delete(0, tk.END)
+
+            messagebox.showinfo(
+                "Berhasil",
+                "Acara berhasil dihapus."
+            )
+
+    # =========================
+    # RESET DETAIL
+    # =========================
 
     def reset_detail(self):
         self.label_nama.config(
             text="Pilih acara pada tabel"
         )
-        self.label_anggaran.config(text="Anggaran: Rp0")
-        self.label_pemasukan.config(text="Pemasukan: Rp0")
-        self.label_pengeluaran.config(text="Pengeluaran: Rp0")
-        self.label_saldo.config(text="Saldo Kas Acara: Rp0")
-        self.label_sisa.config(text="Sisa Anggaran: Rp0")
 
-    def perbarui_tampilan(self):
+        self.label_anggaran.config(
+            text="Anggaran: Rp0"
+        )
+
+        self.label_pemasukan.config(
+            text="Pemasukan: Rp0"
+        )
+
+        self.label_pengeluaran.config(
+            text="Pengeluaran: Rp0"
+        )
+
+        self.label_saldo.config(
+            text="Saldo Kas Acara: Rp0"
+        )
+
+        self.label_sisa.config(
+            text="Dana Tersisa: Rp0"
+        )
+
+    # =========================
+    # MEMPERBARUI TABEL
+    # =========================
+
+    def perbarui_tampilan(self, nama_terpilih=None):
         # Simpan nama acara yang sedang dipilih
-        pilihan = self.tabel.selection()
-        nama_terpilih = None
+        if nama_terpilih is None:
+            pilihan = self.tabel.selection()
 
-        if pilihan:
-            index = int(pilihan[0])
+            if pilihan:
+                index_lama = int(pilihan[0])
 
-            if index < len(self.kas.daftar_kegiatan):
-                nama_terpilih = (
-                    self.kas.daftar_kegiatan[index].get_nama()
-                )
+                if index_lama < len(self.kas.daftar_kegiatan):
+                    nama_terpilih = (
+                        self.kas.daftar_kegiatan[index_lama].get_nama()
+                    )
 
         # Kosongkan tabel
         for item in self.tabel.get_children():
             self.tabel.delete(item)
 
-        # Masukkan data acara ke tabel
+        # Masukkan kembali seluruh acara
         for index, acara in enumerate(self.kas.daftar_kegiatan):
-            pengeluaran = self.kas.hitung_pengeluaran_kegiatan(
-                acara.get_nama()
-            )
+            nama = acara.get_nama()
+
+            pemasukan = self.kas.hitung_pemasukan_kegiatan(nama)
+
+            pengeluaran = self.kas.hitung_pengeluaran_kegiatan(nama)
 
             sisa = self.kas.hitung_sisa_anggaran(acara)
 
@@ -294,15 +442,16 @@ class HalamanKegiatan(ttk.Frame):
                 tk.END,
                 iid=str(index),
                 values=(
-                    acara.get_nama(),
+                    nama,
                     format_rupiah(acara.get_anggaran()),
+                    format_rupiah(pemasukan),
                     format_rupiah(pengeluaran),
                     format_rupiah(sisa)
                 )
             )
 
-        # Pulihkan pilihan berdasarkan nama acara
-        if nama_terpilih is not None:
+        # Memilih kembali acara setelah tabel diperbarui
+        if nama_terpilih:
             for index, acara in enumerate(self.kas.daftar_kegiatan):
                 if acara.get_nama() == nama_terpilih:
                     self.tabel.selection_set(str(index))
